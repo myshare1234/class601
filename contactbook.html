@@ -1,0 +1,578 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>學生聯絡簿</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: 'Noto Sans TC', sans-serif; }
+    @media print { .no-print{display:none!important} body{background:#fff!important} }
+    #homeworkList { position: relative; z-index: 1; }
+    #homeworkList .hw-text { background:#fff; }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-indigo-400 to-purple-500 min-h-screen">
+  <div class="flex max-w-7xl mx-auto mt-6 gap-6">
+    <!-- 左側欄位：日期資訊 -->
+    <div class="w-80 bg-gradient-to-b from-indigo-600 to-violet-600 text-white rounded-2xl p-6 shadow-lg h-fit sticky top-6">
+      <div class="text-center mb-6">
+        <h2 class="text-xl font-bold mb-4">📅 日期資訊</h2>
+        <div id="currentDate" class="font-bold text-3xl mb-4"></div>
+        <div class="space-y-3">
+          <div id="weekDay" class="text-xl font-semibold text-indigo-100"></div>
+          <div id="weekNumber" class="bg-white/20 rounded-lg px-4 py-2 font-bold text-xl"></div>
+        </div>
+      </div>
+      
+      <!-- 日期控制按鈕 -->
+      <div class="space-y-3 no-print">
+        <div class="flex gap-2">
+          <button id="btnPrevDay" class="flex-1 px-3 py-2 bg-white/20 hover:bg-white/30 rounded text-sm">⬅️ 前一天</button>
+          <button id="btnNextDay" class="flex-1 px-3 py-2 bg-white/20 hover:bg-white/30 rounded text-sm">➡️ 後一天</button>
+        </div>
+        <input type="date" id="jumpDate" class="w-full px-3 py-2 rounded text-gray-900 text-sm" />
+        <div class="flex gap-2">
+          <button id="btnLoadDate" class="flex-1 px-3 py-2 bg-white/20 hover:bg-white/30 rounded text-sm">📂 讀取</button>
+          <button id="btnQueryDate" class="flex-1 px-3 py-2 bg-white/20 hover:bg-white/30 rounded text-sm">🔍 查詢</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右側主要內容區 -->
+    <div class="flex-1 bg-white shadow-lg rounded-2xl overflow-hidden">
+      <!-- 標題列 -->
+      <div class="bg-gradient-to-r from-indigo-600 to-violet-600 text-white p-6 text-center">
+        <h1 class="text-3xl font-bold">📚 學生聯絡簿</h1>
+      </div>
+
+      <!-- 主要內容區 -->
+      <div class="p-6">
+      <!-- 作業區域 -->
+      <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
+        <h2 class="text-lg font-bold text-yellow-800 mb-3 flex items-center">
+          <span class="mr-2">📝</span>今日作業
+        </h2>
+        <div id="homeworkList" class="space-y-1">
+          <!-- 作業項目會動態插入這裡 -->
+        </div>
+
+      </div>
+
+      <!-- 今日名言區域 -->
+      <div class="bg-blue-50 border border-blue-200 rounded-lg p-2 mb-3">
+        <h2 class="text-lg font-bold text-blue-800 mb-1 flex items-center">
+          <span class="mr-2">💡</span>今日名言
+        </h2>
+        <div id="quoteContainer">
+          <div class="bg-white rounded border p-1" id="quoteInputContainer">
+            <textarea id="dailyQuote" class="w-full p-1 border rounded focus:outline-none focus:border-blue-500 resize-none text-3xl" rows="2" placeholder="輸入今日的勵志名言或座右銘..." onkeydown="handleQuoteEnterKey(event)"></textarea>
+          </div>
+          <div id="quoteDisplay" class="w-full p-1 text-3xl" style="display:none;"></div>
+        </div>
+      </div>
+
+      <!-- 溫馨小叮嚀區域 -->
+      <div class="bg-pink-50 border border-pink-200 rounded-lg p-4 mb-6">
+        <h2 class="text-lg font-bold text-pink-800 mb-3 flex items-center">
+          <span class="mr-2">💝</span>老師的溫馨小叮嚀
+        </h2>
+        <div id="reminderContainer">
+          <div class="bg-white rounded border p-3" id="reminderInputContainer">
+            <textarea id="reminder" class="w-full p-2 border rounded focus:outline-none focus:border-pink-500 resize-none text-3xl" rows="2" placeholder="記錄重要提醒事項、明天要帶的物品或特別注意事項..." onkeydown="handleReminderEnterKey(event)"></textarea>
+          </div>
+          <div id="reminderDisplay" class="w-full p-2 text-3xl" style="display:none;"></div>
+        </div>
+      </div>
+
+      <!-- 格式化工具列 -->
+      <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 mb-6 no-print" id="formatToolbar" style="display:none">
+        <h3 class="text-lg font-bold text-gray-800 mb-3 flex items-center">
+          <span class="mr-2">🎨</span>文字格式化工具
+        </h3>
+        
+        <!-- 字體顏色 -->
+        <div class="mb-4">
+          <h4 class="text-sm font-bold text-gray-700 mb-2">字體顏色：</h4>
+          <div class="flex flex-wrap gap-2">
+            <button class="color-btn w-8 h-8 rounded border-2 border-gray-300" style="background-color: #000000" data-color="#000000" title="黑色"></button>
+            <button class="color-btn w-8 h-8 rounded border-2 border-gray-300" style="background-color: #dc2626" data-color="#dc2626" title="紅色"></button>
+            <button class="color-btn w-8 h-8 rounded border-2 border-gray-300" style="background-color: #ea580c" data-color="#ea580c" title="橘色"></button>
+            <button class="color-btn w-8 h-8 rounded border-2 border-gray-300" style="background-color: #ca8a04" data-color="#ca8a04" title="黃色"></button>
+            <button class="color-btn w-8 h-8 rounded border-2 border-gray-300" style="background-color: #16a34a" data-color="#16a34a" title="綠色"></button>
+            <button class="color-btn w-8 h-8 rounded border-2 border-gray-300" style="background-color: #2563eb" data-color="#2563eb" title="藍色"></button>
+            <button class="color-btn w-8 h-8 rounded border-2 border-gray-300" style="background-color: #9333ea" data-color="#9333ea" title="紫色"></button>
+            <button class="color-btn w-8 h-8 rounded border-2 border-gray-300" style="background-color: #ec4899" data-color="#ec4899" title="粉色"></button>
+          </div>
+        </div>
+
+        <!-- 螢光筆底色 -->
+        <div class="mb-4">
+          <h4 class="text-sm font-bold text-gray-700 mb-2">螢光筆底色：</h4>
+          <div class="flex flex-wrap gap-2">
+            <button class="highlight-btn w-8 h-8 rounded border-2 border-gray-300" style="background-color: transparent" data-highlight="transparent" title="無底色">❌</button>
+            <button class="highlight-btn w-8 h-8 rounded border-2 border-gray-300" style="background-color: #fef3c7" data-highlight="#fef3c7" title="黃色螢光筆"></button>
+            <button class="highlight-btn w-8 h-8 rounded border-2 border-gray-300" style="background-color: #dcfce7" data-highlight="#dcfce7" title="綠色螢光筆"></button>
+            <button class="highlight-btn w-8 h-8 rounded border-2 border-gray-300" style="background-color: #dbeafe" data-highlight="#dbeafe" title="藍色螢光筆"></button>
+            <button class="highlight-btn w-8 h-8 rounded border-2 border-gray-300" style="background-color: #fce7f3" data-highlight="#fce7f3" title="粉色螢光筆"></button>
+            <button class="highlight-btn w-8 h-8 rounded border-2 border-gray-300" style="background-color: #f3e8ff" data-highlight="#f3e8ff" title="紫色螢光筆"></button>
+            <button class="highlight-btn w-8 h-8 rounded border-2 border-gray-300" style="background-color: #fed7d7" data-highlight="#fed7d7" title="紅色螢光筆"></button>
+          </div>
+        </div>
+
+        <!-- 格式化按鈕 -->
+        <div class="flex gap-2">
+          <button id="btnApplyFormat" class="px-4 py-2 bg-purple-500 hover:bg-purple-600 text-white rounded-lg font-bold">✨ 套用格式</button>
+          <button id="btnClearFormat" class="px-4 py-2 bg-gray-500 hover:bg-gray-600 text-white rounded-lg font-bold">🧹 清除格式</button>
+        </div>
+      </div>
+
+      <!-- 底部儲存按鈕 -->
+      <div class="mt-6 flex justify-center gap-2 no-print">
+        <button id="btnToggleFormat" class="px-6 py-3 bg-purple-500 hover:bg-purple-600 text-white rounded-lg text-lg font-bold">🎨 格式化工具</button>
+        <button id="btnSaveHomework" class="px-6 py-3 bg-green-500 hover:bg-green-600 text-white rounded-lg text-lg font-bold">💾 儲存所有內容</button>
+        <button id="btnEditHomework" class="px-6 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-lg text-lg font-bold" style="display:none">✏️ 編輯所有內容</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 全域變數
+    let currentDate = new Date();
+    let homeworkCounter = 0;
+    let selectedColor = '#000000';
+    let selectedHighlight = 'transparent';
+    let formatToolbarVisible = false;
+
+    // 初始化
+    document.addEventListener('DOMContentLoaded', function() {
+      initializeApp();
+      bindEvents();
+    });
+
+    function initializeApp() {
+      updateDateDisplay();
+      loadHomework();
+      document.getElementById('jumpDate').value = formatDateForInput(currentDate);
+    }
+
+    function bindEvents() {
+      document.getElementById('btnPrevDay').addEventListener('click', () => changeDate(-1));
+      document.getElementById('btnNextDay').addEventListener('click', () => changeDate(1));
+      document.getElementById('btnLoadDate').addEventListener('click', loadSelectedDate);
+      document.getElementById('btnQueryDate').addEventListener('click', queryDate);
+
+      document.getElementById('btnSaveHomework').addEventListener('click', saveHomework);
+      document.getElementById('btnEditHomework').addEventListener('click', editHomework);
+      
+      // 格式化工具事件
+      document.getElementById('btnToggleFormat').addEventListener('click', toggleFormatToolbar);
+      document.getElementById('btnApplyFormat').addEventListener('click', applyFormat);
+      document.getElementById('btnClearFormat').addEventListener('click', clearFormat);
+      
+      // 顏色選擇事件
+      document.querySelectorAll('.color-btn').forEach(btn => {
+        btn.addEventListener('click', () => selectColor(btn.dataset.color));
+      });
+      
+      document.querySelectorAll('.highlight-btn').forEach(btn => {
+        btn.addEventListener('click', () => selectHighlight(btn.dataset.highlight));
+      });
+    }
+
+    // 日期相關函數
+    function updateDateDisplay() {
+      const options = { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Asia/Taipei' };
+      const weekDays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+      
+      document.getElementById('currentDate').textContent = currentDate.toLocaleDateString('zh-TW', options);
+      document.getElementById('weekDay').textContent = weekDays[currentDate.getDay()];
+      document.getElementById('weekNumber').textContent = `第 ${calculateWeekNumber(currentDate)} 週`;
+    }
+
+    function calculateWeekNumber(date) {
+      const year = date.getFullYear();
+      const semesterStart = new Date(year, 8, 1); // 9月1日
+      
+      if (date < semesterStart) {
+        semesterStart.setFullYear(year - 1);
+      }
+      
+      const timeDiff = date.getTime() - semesterStart.getTime();
+      const daysDiff = Math.floor(timeDiff / (1000 * 3600 * 24));
+      
+      if (daysDiff < 0) {
+        return 0;
+      }
+      
+      return Math.floor(daysDiff / 7) + 1;
+    }
+
+    function changeDate(days) {
+      currentDate.setDate(currentDate.getDate() + days);
+      document.getElementById('jumpDate').value = formatDateForInput(currentDate);
+      updateDateDisplay();
+      loadHomework();
+    }
+
+    function loadSelectedDate() {
+      const selectedDate = document.getElementById('jumpDate').value;
+      if (selectedDate) {
+        currentDate = new Date(selectedDate + 'T00:00:00');
+        updateDateDisplay();
+        loadHomework();
+      }
+    }
+
+    function queryDate() {
+      const query = prompt('請輸入要查詢的日期 (格式: YYYY-MM-DD)');
+      if (query) {
+        try {
+          const queryDate = new Date(query + 'T00:00:00');
+          if (!isNaN(queryDate.getTime())) {
+            currentDate = queryDate;
+            document.getElementById('jumpDate').value = formatDateForInput(currentDate);
+            updateDateDisplay();
+            loadHomework();
+          } else {
+            alert('日期格式錯誤！請使用 YYYY-MM-DD 格式');
+          }
+        } catch (error) {
+          alert('日期格式錯誤！請使用 YYYY-MM-DD 格式');
+        }
+      }
+    }
+
+    function formatDateForInput(date) {
+      return date.toISOString().split('T')[0];
+    }
+
+    // 作業相關函數
+    function addHomework() {
+      homeworkCounter++;
+      const homeworkList = document.getElementById('homeworkList');
+      const homeworkItem = document.createElement('div');
+      homeworkItem.className = 'flex items-center gap-2 p-1';
+      const itemNumber = homeworkList.children.length + 1;
+      homeworkItem.innerHTML = `
+        <span class="hw-number bg-yellow-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm font-bold">${itemNumber}</span>
+        <input type="checkbox" class="hw-check w-4 h-4 text-yellow-600">
+        <input type="text" class="hw-text flex-1 p-1 border-0 bg-transparent text-3xl focus:outline-none" placeholder="請輸入作業內容..." onkeydown="handleEnterKey(event)">
+        <button onclick="removeHomework(this)" class="text-red-500 hover:text-red-700 px-2">❌</button>
+      `;
+      homeworkList.appendChild(homeworkItem);
+    }
+
+    function saveHomework() {
+      const dateKey = formatDateForInput(currentDate);
+      const homeworkItems = document.querySelectorAll('#homeworkList > div');
+      const homework = [];
+
+      homeworkItems.forEach(item => {
+        const checkbox = item.querySelector('.hw-check');
+        const textInput = item.querySelector('.hw-text');
+        if (textInput.value.trim()) {
+          homework.push({
+            text: textInput.value.trim(),
+            completed: checkbox.checked
+          });
+        }
+      });
+
+      if (homework.length === 0) {
+        alert('請先新增作業項目！');
+        return;
+      }
+
+      const dailyQuote = document.getElementById('dailyQuote').value.trim();
+      const reminder = document.getElementById('reminder').value.trim();
+
+      const data = {
+        date: currentDate.toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric' }),
+        weekNumber: `第 ${calculateWeekNumber(currentDate)} 週`,
+        homework: homework,
+        quote: dailyQuote,
+        reminder: reminder,
+        saved: true
+      };
+
+      localStorage.setItem(`homework_${dateKey}`, JSON.stringify(data));
+      alert('✅ 作業已儲存！');
+      
+      // 重新載入以顯示純文字模式
+      loadHomework();
+    }
+
+    function loadHomework() {
+      const dateKey = formatDateForInput(currentDate);
+      const data = localStorage.getItem(`homework_${dateKey}`);
+      const homeworkList = document.getElementById('homeworkList');
+      
+      // 清空現有內容
+      homeworkList.innerHTML = '';
+      homeworkCounter = 0;
+      document.getElementById('dailyQuote').value = '';
+      document.getElementById('reminder').value = '';
+
+      if (data) {
+        const homework = JSON.parse(data);
+        
+        // 控制按鈕顯示
+        if (homework.saved) {
+          document.getElementById('btnSaveHomework').style.display = 'none';
+          document.getElementById('btnEditHomework').style.display = 'inline-block';
+          
+          // 顯示純文字模式
+          if (homework.quote) {
+            document.getElementById('dailyQuote').style.display = 'none';
+            document.getElementById('quoteInputContainer').style.display = 'none';
+            document.getElementById('quoteDisplay').style.display = 'block';
+            document.getElementById('quoteDisplay').textContent = homework.quote;
+          }
+          
+          if (homework.reminder) {
+            document.getElementById('reminder').style.display = 'none';
+            document.getElementById('reminderInputContainer').style.display = 'none';
+            document.getElementById('reminderDisplay').style.display = 'block';
+            document.getElementById('reminderDisplay').textContent = homework.reminder;
+          }
+        } else {
+          document.getElementById('btnSaveHomework').style.display = 'inline-block';
+          document.getElementById('btnEditHomework').style.display = 'none';
+          
+          // 顯示編輯模式
+          document.getElementById('dailyQuote').style.display = 'block';
+          document.getElementById('quoteInputContainer').style.display = 'block';
+          document.getElementById('quoteDisplay').style.display = 'none';
+          document.getElementById('reminder').style.display = 'block';
+          document.getElementById('reminderInputContainer').style.display = 'block';
+          document.getElementById('reminderDisplay').style.display = 'none';
+          
+          // 載入名言和小叮嚀到輸入框
+          if (homework.quote) {
+            document.getElementById('dailyQuote').value = homework.quote;
+          }
+          if (homework.reminder) {
+            document.getElementById('reminder').value = homework.reminder;
+          }
+        }
+        
+        homework.homework.forEach((item, index) => {
+          homeworkCounter++;
+          const homeworkItem = document.createElement('div');
+          homeworkItem.className = 'flex items-center gap-2 p-1';
+          
+          // 如果已儲存，顯示純文字模式
+          if (homework.saved) {
+            homeworkItem.innerHTML = `
+              <span class="hw-number bg-yellow-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm font-bold">${index + 1}</span>
+              <span class="w-4 h-4 ${item.completed ? '✅' : '⬜'} text-yellow-600"></span>
+              <span class="flex-1 text-3xl">${item.text}</span>
+            `;
+          } else {
+            homeworkItem.innerHTML = `
+              <span class="hw-number bg-yellow-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm font-bold">${index + 1}</span>
+              <input type="checkbox" class="hw-check w-4 h-4 text-yellow-600" ${item.completed ? 'checked' : ''}>
+              <input type="text" class="hw-text flex-1 p-1 border-0 bg-transparent text-3xl focus:outline-none" value="${item.text}" onkeydown="handleEnterKey(event)">
+              <button onclick="removeHomework(this)" class="text-red-500 hover:text-red-700 px-2">❌</button>
+            `;
+          }
+          homeworkList.appendChild(homeworkItem);
+        });
+      } else {
+        // 沒有資料時顯示儲存按鈕和編輯模式
+        document.getElementById('btnSaveHomework').style.display = 'inline-block';
+        document.getElementById('btnEditHomework').style.display = 'none';
+        document.getElementById('dailyQuote').style.display = 'block';
+        document.getElementById('quoteInputContainer').style.display = 'block';
+        document.getElementById('quoteDisplay').style.display = 'none';
+        document.getElementById('reminder').style.display = 'block';
+        document.getElementById('reminderInputContainer').style.display = 'block';
+        document.getElementById('reminderDisplay').style.display = 'none';
+      }
+
+      // 如果沒有作業項目，新增一個空的
+      if (homeworkCounter === 0) {
+        addHomework();
+      }
+    }
+
+    function handleEnterKey(event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        addHomework();
+        // 將焦點移到新增的作業輸入框
+        setTimeout(() => {
+          const inputs = document.querySelectorAll('#homeworkList .hw-text');
+          const lastInput = inputs[inputs.length - 1];
+          if (lastInput) {
+            lastInput.focus();
+          }
+        }, 50);
+      }
+    }
+
+    function handleQuoteEnterKey(event) {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        saveHomework();
+      }
+    }
+
+    function handleReminderEnterKey(event) {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        saveReminderOnly();
+      }
+    }
+
+    function removeHomework(button) {
+      button.parentElement.remove();
+      updateHomeworkNumbers();
+    }
+
+    function updateHomeworkNumbers() {
+      const homeworkItems = document.querySelectorAll('#homeworkList > div');
+      homeworkItems.forEach((item, index) => {
+        const numberSpan = item.querySelector('.hw-number');
+        if (numberSpan) {
+          numberSpan.textContent = index + 1;
+        }
+      });
+    }
+
+    function editHomework() {
+      const dateKey = formatDateForInput(currentDate);
+      const data = localStorage.getItem(`homework_${dateKey}`);
+      if (data) {
+        const homework = JSON.parse(data);
+        homework.saved = false; // 設為編輯模式
+        localStorage.setItem(`homework_${dateKey}`, JSON.stringify(homework));
+        loadHomework(); // 重新載入為編輯模式
+      }
+    }
+
+    function saveReminderOnly() {
+      const dateKey = formatDateForInput(currentDate);
+      const reminder = document.getElementById('reminder').value.trim();
+      
+      if (!reminder) {
+        alert('請先輸入溫馨小叮嚀內容！');
+        return;
+      }
+
+      // 取得現有資料或建立新資料
+      let data = localStorage.getItem(`homework_${dateKey}`);
+      if (data) {
+        data = JSON.parse(data);
+      } else {
+        data = {
+          date: currentDate.toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric' }),
+          weekNumber: `第 ${calculateWeekNumber(currentDate)} 週`,
+          homework: [],
+          quote: '',
+          reminder: '',
+          saved: false
+        };
+      }
+
+      // 更新溫馨小叮嚀
+      data.reminder = reminder;
+      localStorage.setItem(`homework_${dateKey}`, JSON.stringify(data));
+
+      // 立即切換到純文字顯示模式
+      document.getElementById('reminder').style.display = 'none';
+      document.getElementById('reminderInputContainer').style.display = 'none';
+      document.getElementById('reminderDisplay').style.display = 'block';
+      document.getElementById('reminderDisplay').textContent = reminder;
+      
+      alert('✅ 溫馨小叮嚀已儲存！');
+    }
+
+    // 格式化工具函數
+    function toggleFormatToolbar() {
+      const toolbar = document.getElementById('formatToolbar');
+      formatToolbarVisible = !formatToolbarVisible;
+      toolbar.style.display = formatToolbarVisible ? 'block' : 'none';
+      
+      const btn = document.getElementById('btnToggleFormat');
+      btn.textContent = formatToolbarVisible ? '🎨 隱藏格式化工具' : '🎨 格式化工具';
+    }
+
+    function selectColor(color) {
+      selectedColor = color;
+      // 更新選中狀態
+      document.querySelectorAll('.color-btn').forEach(btn => {
+        btn.style.border = btn.dataset.color === color ? '3px solid #333' : '2px solid #d1d5db';
+      });
+    }
+
+    function selectHighlight(highlight) {
+      selectedHighlight = highlight;
+      // 更新選中狀態
+      document.querySelectorAll('.highlight-btn').forEach(btn => {
+        btn.style.border = btn.dataset.highlight === highlight ? '3px solid #333' : '2px solid #d1d5db';
+      });
+    }
+
+    function applyFormat() {
+      const selection = window.getSelection();
+      if (selection.rangeCount === 0) {
+        alert('請先選取要格式化的文字！');
+        return;
+      }
+
+      const range = selection.getRangeAt(0);
+      if (range.collapsed) {
+        alert('請先選取要格式化的文字！');
+        return;
+      }
+
+      // 創建格式化的元素
+      const span = document.createElement('span');
+      span.style.color = selectedColor;
+      if (selectedHighlight !== 'transparent') {
+        span.style.backgroundColor = selectedHighlight;
+      }
+      
+      try {
+        range.surroundContents(span);
+        selection.removeAllRanges();
+        alert('✅ 格式已套用！');
+      } catch (error) {
+        // 如果選取範圍跨越多個元素，使用不同的方法
+        const contents = range.extractContents();
+        span.appendChild(contents);
+        range.insertNode(span);
+        selection.removeAllRanges();
+        alert('✅ 格式已套用！');
+      }
+    }
+
+    function clearFormat() {
+      const selection = window.getSelection();
+      if (selection.rangeCount === 0) {
+        alert('請先選取要清除格式的文字！');
+        return;
+      }
+
+      const range = selection.getRangeAt(0);
+      if (range.collapsed) {
+        alert('請先選取要清除格式的文字！');
+        return;
+      }
+
+      // 取得選取的內容並移除格式
+      const contents = range.extractContents();
+      const textContent = contents.textContent;
+      const textNode = document.createTextNode(textContent);
+      range.insertNode(textNode);
+      selection.removeAllRanges();
+      alert('✅ 格式已清除！');
+    }
+
+  </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'98f707d793196a9e',t:'MTc2MDYxMjE5Ny4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

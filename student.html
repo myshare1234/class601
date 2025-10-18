@@ -1,0 +1,793 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>學生作業管理系統</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @keyframes celebration {
+            0% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(0.5);
+            }
+            50% {
+                opacity: 1;
+                transform: translate(-50%, -80%) scale(1.2);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -120%) scale(0.8);
+            }
+        }
+
+        @keyframes classComplete {
+            0% {
+                opacity: 0;
+                transform: scale(0.3);
+            }
+            20% {
+                opacity: 1;
+                transform: scale(1.2);
+            }
+            40% {
+                transform: scale(0.9);
+            }
+            60% {
+                transform: scale(1.1);
+            }
+            80% {
+                transform: scale(0.95);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes fireworks {
+            0% {
+                opacity: 0;
+                transform: scale(0.5) rotate(0deg);
+            }
+            50% {
+                opacity: 1;
+                transform: scale(1.5) rotate(180deg);
+            }
+            100% {
+                opacity: 0;
+                transform: scale(2) rotate(360deg);
+            }
+        }
+
+        .class-complete-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            animation: classComplete 2s ease-out;
+        }
+
+        .fireworks-container {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .firework {
+            position: absolute;
+            font-size: 3rem;
+            animation: fireworks 2s ease-out infinite;
+        }
+
+        /* 訂正區劃線效果 */
+        .correction-completed {
+            position: relative;
+        }
+
+        .correction-completed::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 10%;
+            right: 10%;
+            height: 2px;
+            background-color: #dc2626;
+            transform: translateY(-50%) scaleX(0);
+            transform-origin: left;
+            animation: strikethrough 0.5s ease-out forwards;
+        }
+
+        @keyframes strikethrough {
+            0% {
+                transform: translateY(-50%) scaleX(0);
+            }
+            100% {
+                transform: translateY(-50%) scaleX(1);
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen p-6">
+    <div class="max-w-6xl mx-auto">
+        <!-- 標題 -->
+        <div class="text-center mb-4">
+            <h1 class="text-2xl font-bold text-gray-800 mb-1">📝 學生作業管理系統</h1>
+            <p class="text-sm text-gray-600">訂正管理 + 全班檢核</p>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            <!-- 第一區：訂正區 -->
+            <div class="bg-white rounded-lg shadow-lg p-4">
+                <h2 class="text-xl font-bold text-red-600 mb-3 flex items-center">
+                    🔴 訂正區
+                </h2>
+                
+                <!-- 輸入作業項目 -->
+                <div class="mb-3">
+                    <label class="block text-xs font-medium text-gray-700 mb-1">
+                        作業項目
+                    </label>
+                    <input type="text" id="correction-subject-input" 
+                           placeholder="例如：數學習作 p.25-30" 
+                           class="w-full px-3 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-red-500">
+                </div>
+
+                <!-- 輸入訂正號碼 -->
+                <div class="mb-4">
+                    <label class="block text-xs font-medium text-gray-700 mb-1">
+                        輸入需要訂正的學生號碼（用逗號分隔）
+                    </label>
+                    <div class="flex gap-2">
+                        <input type="text" id="correction-input" 
+                               placeholder="例如：1,5,12,25,33" 
+                               class="flex-1 px-3 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-red-500">
+                        <button onclick="addCorrectionNumbers()" 
+                                class="bg-red-500 hover:bg-red-600 text-white font-bold py-1.5 px-4 text-sm rounded transition-colors duration-200">
+                            新增
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 訂正記錄顯示區 -->
+                <div class="mb-3">
+                    <h3 class="text-sm font-semibold text-gray-700 mb-2">訂正記錄：</h3>
+                    <div id="correction-records" class="min-h-[80px] bg-gray-50 rounded p-3 border-2 border-dashed border-gray-300">
+                        <div id="correction-display" class="space-y-2">
+                            <!-- 訂正記錄會顯示在這裡 -->
+                        </div>
+                        <div id="no-correction-message" class="text-center text-gray-500 py-4 text-sm">
+                            尚未新增任何訂正記錄
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 清除按鈕 -->
+                <div class="text-center">
+                    <button onclick="clearCorrectionRecords()" 
+                            class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-1.5 px-3 text-sm rounded transition-colors duration-200">
+                        🗑️ 清除所有記錄
+                    </button>
+                </div>
+            </div>
+
+            <!-- 第二區：全班檢核區 -->
+            <div class="bg-white rounded-lg shadow-lg p-4">
+                <h2 class="text-xl font-bold text-green-600 mb-3 flex items-center">
+                    ✅ 全班檢核區
+                </h2>
+                
+                <!-- 固定作業選項 -->
+                <div class="mb-4">
+                    <label class="block text-xs font-medium text-gray-700 mb-2">
+                        常用作業項目（點選新增）
+                    </label>
+                    <div class="grid grid-cols-4 gap-1 mb-3">
+                        <button onclick="addFixedCheckItem('聯絡簿')" 
+                                class="bg-blue-100 hover:bg-blue-200 text-blue-700 font-medium py-1 px-2 text-xs rounded border border-blue-300 transition-colors duration-200">
+                            聯絡簿
+                        </button>
+                        <button onclick="addFixedCheckItem('國習')" 
+                                class="bg-purple-100 hover:bg-purple-200 text-purple-700 font-medium py-1 px-2 text-xs rounded border border-purple-300 transition-colors duration-200">
+                            國習
+                        </button>
+                        <button onclick="addFixedCheckItem('數習')" 
+                                class="bg-orange-100 hover:bg-orange-200 text-orange-700 font-medium py-1 px-2 text-xs rounded border border-orange-300 transition-colors duration-200">
+                            數習
+                        </button>
+                        <button onclick="addFixedCheckItem('生甲')" 
+                                class="bg-green-100 hover:bg-green-200 text-green-700 font-medium py-1 px-2 text-xs rounded border border-green-300 transition-colors duration-200">
+                            生甲
+                        </button>
+                        <button onclick="addFixedCheckItem('生乙')" 
+                                class="bg-green-100 hover:bg-green-200 text-green-700 font-medium py-1 px-2 text-xs rounded border border-green-300 transition-colors duration-200">
+                            生乙
+                        </button>
+                        <button onclick="addFixedCheckItem('造詞')" 
+                                class="bg-pink-100 hover:bg-pink-200 text-pink-700 font-medium py-1 px-2 text-xs rounded border border-pink-300 transition-colors duration-200">
+                            造詞
+                        </button>
+                        <button onclick="addFixedCheckItem('成語')" 
+                                class="bg-yellow-100 hover:bg-yellow-200 text-yellow-700 font-medium py-1 px-2 text-xs rounded border border-yellow-300 transition-colors duration-200">
+                            成語
+                        </button>
+                        <button onclick="addFixedCheckItem('數作')" 
+                                class="bg-red-100 hover:bg-red-200 text-red-700 font-medium py-1 px-2 text-xs rounded border border-red-300 transition-colors duration-200">
+                            數作
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 自訂檢核項目 -->
+                <div class="mb-4">
+                    <label class="block text-xs font-medium text-gray-700 mb-1">
+                        自訂檢核項目
+                    </label>
+                    <div class="flex gap-2">
+                        <input type="text" id="check-input" 
+                               placeholder="例如：數學習作 p.25-30" 
+                               class="flex-1 px-3 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-green-500">
+                        <button onclick="addCheckItem()" 
+                                class="bg-green-500 hover:bg-green-600 text-white font-bold py-1.5 px-4 text-sm rounded transition-colors duration-200">
+                            新增
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 檢核項目列表 -->
+                <div id="check-items-list" class="space-y-1 mb-3">
+                    <!-- 檢核項目會顯示在這裡 -->
+                </div>
+
+                <div id="no-check-message" class="text-center text-gray-500 py-4 text-sm border-2 border-dashed border-gray-300 rounded">
+                    尚未新增任何檢核項目
+                </div>
+            </div>
+        </div>
+
+        <!-- 全班檢核表格區域 -->
+        <div id="check-tables-container" class="mt-4 space-y-2">
+            <!-- 檢核表格會動態添加到這裡 -->
+        </div>
+
+        <!-- 狀態說明 -->
+        <div class="mt-4 bg-white rounded shadow-md p-3">
+            <h3 class="text-sm font-semibold text-gray-700 mb-2">狀態說明</h3>
+            <div class="flex flex-wrap gap-4">
+                <div class="flex items-center gap-1">
+                    <div class="w-3 h-3 bg-red-500 rounded-full"></div>
+                    <span class="text-xs text-gray-600">未完成</span>
+                </div>
+                <div class="flex items-center gap-1">
+                    <div class="w-3 h-3 bg-green-500 rounded-full"></div>
+                    <span class="text-xs text-gray-600">已完成</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全班檢核區相關變數
+        let checkItems = [];
+        let checkCounter = 0;
+        const studentNumbers = [1,2,3,4,5,6,7,8,9,10,11,21,22,23,24,25,26,27,28,29,30,31,32,33,34];
+
+        // === 訂正區功能 ===
+        
+        // 訂正記錄陣列
+        let correctionRecords = [];
+        let correctionCounter = 0;
+        
+        // 新增訂正記錄
+        function addCorrectionNumbers() {
+            const subjectInput = document.getElementById('correction-subject-input');
+            const numbersInput = document.getElementById('correction-input');
+            
+            const subject = subjectInput.value.trim();
+            const numbersValue = numbersInput.value.trim();
+            
+            if (!subject) {
+                alert('請輸入作業項目！');
+                return;
+            }
+            
+            if (!numbersValue) {
+                alert('請輸入學生號碼！');
+                return;
+            }
+
+            // 解析輸入的號碼
+            const numbers = numbersValue.split(',').map(num => {
+                const parsed = parseInt(num.trim());
+                return isNaN(parsed) ? null : parsed;
+            }).filter(num => num !== null);
+
+            if (numbers.length === 0) {
+                alert('請輸入有效的號碼！');
+                return;
+            }
+
+            // 創建新的訂正記錄
+            correctionCounter++;
+            const record = {
+                id: correctionCounter,
+                subject: subject,
+                numbers: numbers.sort((a, b) => a - b),
+                timestamp: new Date().toLocaleString('zh-TW'),
+                completedStatus: {} // 初始化完成狀態
+            };
+            
+            // 初始化所有學生為未完成狀態
+            numbers.forEach(num => {
+                record.completedStatus[num] = false;
+            });
+
+            correctionRecords.push(record);
+            
+            // 清空輸入框
+            subjectInput.value = '';
+            numbersInput.value = '';
+            
+            updateCorrectionDisplay();
+        }
+
+        // 更新訂正記錄顯示
+        function updateCorrectionDisplay() {
+            const display = document.getElementById('correction-display');
+            const noMessage = document.getElementById('no-correction-message');
+            
+            if (correctionRecords.length === 0) {
+                display.innerHTML = '';
+                noMessage.style.display = 'block';
+            } else {
+                noMessage.style.display = 'none';
+                display.innerHTML = correctionRecords.map(record => {
+                    const completedCount = record.numbers.filter(num => record.completedStatus && record.completedStatus[num]).length;
+                    const totalCount = record.numbers.length;
+                    
+                    return `
+                    <div class="bg-red-50 border border-red-200 rounded-lg p-3">
+                        <div class="flex justify-between items-start mb-2">
+                            <div class="font-semibold text-red-700">${record.subject}</div>
+                            <button onclick="removeCorrectionRecord(${record.id})" class="text-red-500 hover:text-red-700 text-sm">
+                                ✕
+                            </button>
+                        </div>
+                        <div class="flex flex-wrap gap-1 mb-2">
+                            ${record.numbers.map(num => {
+                                const isCompleted = record.completedStatus && record.completedStatus[num];
+                                return `
+                                    <span id="correction-student-${record.id}-${num}" 
+                                          class="cursor-pointer px-2 py-1 rounded text-sm font-bold transition-all duration-200 hover:shadow-md ${
+                                              isCompleted 
+                                                  ? 'bg-green-100 border border-green-300 text-green-700 correction-completed' 
+                                                  : 'bg-red-100 border border-red-300 text-red-700'
+                                          }"
+                                          onclick="toggleCorrectionStatus(${record.id}, ${num})">
+                                        ${num}號
+                                    </span>
+                                `;
+                            }).join('')}
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <div class="text-xs text-gray-500">${record.timestamp}</div>
+                            <div class="text-xs text-blue-600 font-medium">
+                                已訂正: ${completedCount}/${totalCount} (${Math.round((completedCount/totalCount)*100)}%)
+                            </div>
+                        </div>
+                    </div>
+                `;
+                }).join('');
+            }
+        }
+
+        // 切換訂正完成狀態
+        function toggleCorrectionStatus(recordId, studentNumber) {
+            const record = correctionRecords.find(r => r.id === recordId);
+            if (!record) return;
+            
+            // 切換狀態
+            record.completedStatus[studentNumber] = !record.completedStatus[studentNumber];
+            
+            // 更新顯示
+            updateCorrectionDisplay();
+        }
+
+        // 移除單個訂正記錄
+        function removeCorrectionRecord(recordId) {
+            correctionRecords = correctionRecords.filter(record => record.id !== recordId);
+            updateCorrectionDisplay();
+        }
+
+        // 清除所有訂正記錄
+        function clearCorrectionRecords() {
+            if (correctionRecords.length === 0) return;
+            
+            if (confirm('確定要清除所有訂正記錄嗎？')) {
+                correctionRecords = [];
+                updateCorrectionDisplay();
+            }
+        }
+
+        // === 全班檢核區功能 ===
+        
+        // 新增固定檢核項目
+        function addFixedCheckItem(itemName) {
+            // 檢查是否已存在相同項目
+            const existingItem = checkItems.find(item => item.name === itemName);
+            if (existingItem) {
+                alert(`「${itemName}」已經存在！`);
+                return;
+            }
+
+            checkCounter++;
+            const checkItem = {
+                id: checkCounter,
+                name: itemName,
+                studentStatus: {}
+            };
+
+            // 初始化所有學生為未完成狀態
+            studentNumbers.forEach(num => {
+                checkItem.studentStatus[num] = false;
+            });
+
+            checkItems.push(checkItem);
+            
+            updateCheckItemsList();
+            createCheckTable(checkItem);
+            updateCheckDisplay();
+        }
+        
+        // 新增自訂檢核項目
+        function addCheckItem() {
+            const input = document.getElementById('check-input');
+            const itemName = input.value.trim();
+            
+            if (!itemName) {
+                alert('請輸入檢核項目名稱！');
+                return;
+            }
+
+            // 檢查是否已存在相同項目
+            const existingItem = checkItems.find(item => item.name === itemName);
+            if (existingItem) {
+                alert(`「${itemName}」已經存在！`);
+                return;
+            }
+
+            checkCounter++;
+            const checkItem = {
+                id: checkCounter,
+                name: itemName,
+                studentStatus: {}
+            };
+
+            // 初始化所有學生為未完成狀態
+            studentNumbers.forEach(num => {
+                checkItem.studentStatus[num] = false;
+            });
+
+            checkItems.push(checkItem);
+            input.value = '';
+            
+            updateCheckItemsList();
+            createCheckTable(checkItem);
+            updateCheckDisplay();
+        }
+
+        // 更新檢核項目列表
+        function updateCheckItemsList() {
+            const listContainer = document.getElementById('check-items-list');
+            listContainer.innerHTML = '';
+
+            checkItems.forEach(item => {
+                const completedCount = Object.values(item.studentStatus).filter(status => status).length;
+                const totalStudents = studentNumbers.length;
+                const completionRate = Math.round((completedCount / totalStudents) * 100);
+                
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'flex justify-between items-center bg-green-50 p-2 rounded border border-green-200';
+                itemDiv.innerHTML = `
+                    <div>
+                        <span class="text-sm font-medium text-gray-700">${item.name}</span>
+                        <span class="ml-2 text-xs text-green-600">(${completedCount}/${totalStudents} 完成 - ${completionRate}%)</span>
+                    </div>
+                    <button onclick="deleteCheckItem(${item.id})" class="text-red-500 hover:text-red-700 text-xs">
+                        🗑️
+                    </button>
+                `;
+                listContainer.appendChild(itemDiv);
+            });
+        }
+
+        // 創建檢核表格
+        function createCheckTable(checkItem) {
+            const container = document.getElementById('check-tables-container');
+            
+            const tableDiv = document.createElement('div');
+            tableDiv.id = `check-table-${checkItem.id}`;
+            tableDiv.className = 'bg-white rounded-lg shadow-md p-3 mb-3';
+            
+            tableDiv.innerHTML = `
+                <div class="flex justify-between items-center mb-3">
+                    <h3 class="text-lg font-bold text-gray-800">${checkItem.name}</h3>
+                    <button onclick="deleteCheckItem(${checkItem.id})" class="bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded text-xs transition-colors duration-200">
+                        🗑️
+                    </button>
+                </div>
+                
+                <!-- 學生號碼列表 -->
+                <div class="mb-3">
+                    <div class="flex flex-wrap justify-center gap-1">
+                        ${Array.from({length: 11}, (_, i) => i + 1).map(num => `
+                            <div id="check-student-${checkItem.id}-${num}" 
+                                 class="student-check-card bg-blue-100 border border-blue-300 rounded px-2 py-1 text-center cursor-pointer hover:shadow-sm transition-all duration-200 min-w-[35px]" 
+                                 onclick="toggleCheckStatus(${checkItem.id}, ${num})">
+                                <div class="w-2 h-2 bg-red-500 rounded-full mx-auto mb-0.5"></div>
+                                <span class="text-sm font-bold text-gray-700">${num}</span>
+                            </div>
+                        `).join('')}
+                        ${Array.from({length: 14}, (_, i) => i + 21).map(num => `
+                            <div id="check-student-${checkItem.id}-${num}" 
+                                 class="student-check-card bg-red-100 border border-red-300 rounded px-2 py-1 text-center cursor-pointer hover:shadow-sm transition-all duration-200 min-w-[35px]" 
+                                 onclick="toggleCheckStatus(${checkItem.id}, ${num})">
+                                <div class="w-2 h-2 bg-red-500 rounded-full mx-auto mb-0.5"></div>
+                                <span class="text-sm font-bold text-gray-700">${num}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+                
+                <!-- 統計資訊 -->
+                <div class="bg-gray-50 rounded p-2">
+                    <div class="flex justify-center gap-4 text-center">
+                        <div>
+                            <div class="text-lg font-bold text-red-600" id="check-incomplete-${checkItem.id}">25</div>
+                            <div class="text-xs text-gray-600">未完成</div>
+                        </div>
+                        <div>
+                            <div class="text-lg font-bold text-green-600" id="check-complete-${checkItem.id}">0</div>
+                            <div class="text-xs text-gray-600">已完成</div>
+                        </div>
+                        <div>
+                            <div class="text-lg font-bold text-blue-600" id="check-rate-${checkItem.id}">0%</div>
+                            <div class="text-xs text-gray-600">完成率</div>
+                        </div>
+                        <div>
+                            <button onclick="resetCheckItem(${checkItem.id})" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-1 px-2 text-xs rounded transition-colors duration-200">
+                                🔄
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            container.appendChild(tableDiv);
+            updateCheckStatistics(checkItem.id);
+        }
+
+        // 切換檢核狀態
+        function toggleCheckStatus(itemId, studentNumber) {
+            const checkItem = checkItems.find(item => item.id === itemId);
+            if (!checkItem) return;
+            
+            checkItem.studentStatus[studentNumber] = !checkItem.studentStatus[studentNumber];
+            
+            // 如果是完成狀態，顯示隨機動畫
+            if (checkItem.studentStatus[studentNumber]) {
+                showRandomAnimation(itemId, studentNumber);
+            }
+            
+            updateCheckStudentDisplay(itemId, studentNumber);
+            updateCheckStatistics(itemId);
+            updateCheckItemsList();
+        }
+
+        // 顯示隨機動畫效果
+        function showRandomAnimation(itemId, studentNumber) {
+            const animations = [
+                '❤️', '💖', '💕', '💗', // 愛心系列
+                '👍', '👏', '🎉', '⭐', // 讚美系列
+                '棒!', 'Good!', '讚!', '優秀!', // 文字讚美
+                '🐱', '🐶', '🐰', '🐻', // 可愛動物
+                '🌟', '✨', '🎊', '🏆', // 獎勵系列
+                '😊', '😄', '🥳', '😍'  // 表情系列
+            ];
+            
+            const randomAnimation = animations[Math.floor(Math.random() * animations.length)];
+            const card = document.getElementById(`check-student-${itemId}-${studentNumber}`);
+            
+            if (!card) return;
+            
+            // 創建動畫元素
+            const animationElement = document.createElement('div');
+            animationElement.textContent = randomAnimation;
+            animationElement.className = 'absolute text-lg font-bold pointer-events-none z-50';
+            animationElement.style.cssText = `
+                left: 50%;
+                top: 50%;
+                transform: translate(-50%, -50%);
+                animation: celebration 1.5s ease-out forwards;
+            `;
+            
+            // 將動畫元素添加到卡片中
+            card.style.position = 'relative';
+            card.appendChild(animationElement);
+            
+            // 1.5秒後移除動畫元素
+            setTimeout(() => {
+                if (animationElement.parentNode) {
+                    animationElement.parentNode.removeChild(animationElement);
+                }
+            }, 1500);
+        }
+
+        // 更新學生檢核卡片顯示
+        function updateCheckStudentDisplay(itemId, studentNumber) {
+            const checkItem = checkItems.find(item => item.id === itemId);
+            if (!checkItem) return;
+            
+            const card = document.getElementById(`check-student-${itemId}-${studentNumber}`);
+            const light = card.querySelector('div');
+            
+            if (checkItem.studentStatus[studentNumber]) {
+                // 已完成 - 綠色背景，綠色圓點
+                if (studentNumber <= 11) {
+                    card.className = 'student-check-card bg-green-100 border border-green-300 rounded px-2 py-1 text-center cursor-pointer hover:shadow-sm transition-all duration-200 min-w-[35px]';
+                } else {
+                    card.className = 'student-check-card bg-green-100 border border-green-300 rounded px-2 py-1 text-center cursor-pointer hover:shadow-sm transition-all duration-200 min-w-[35px]';
+                }
+                light.className = 'w-2 h-2 bg-green-500 rounded-full mx-auto mb-0.5';
+            } else {
+                // 未完成 - 1-11號淡藍色背景，21-34號紅色背景，圓點都是紅色
+                if (studentNumber <= 11) {
+                    card.className = 'student-check-card bg-blue-100 border border-blue-300 rounded px-2 py-1 text-center cursor-pointer hover:shadow-sm transition-all duration-200 min-w-[35px]';
+                } else {
+                    card.className = 'student-check-card bg-red-100 border border-red-300 rounded px-2 py-1 text-center cursor-pointer hover:shadow-sm transition-all duration-200 min-w-[35px]';
+                }
+                light.className = 'w-2 h-2 bg-red-500 rounded-full mx-auto mb-0.5';
+            }
+        }
+
+        // 更新檢核統計
+        function updateCheckStatistics(itemId) {
+            const checkItem = checkItems.find(item => item.id === itemId);
+            if (!checkItem) return;
+            
+            const totalStudents = studentNumbers.length;
+            const completedCount = Object.values(checkItem.studentStatus).filter(status => status).length;
+            const incompleteCount = totalStudents - completedCount;
+            const completionRate = Math.round((completedCount / totalStudents) * 100);
+
+            const completeElement = document.getElementById(`check-complete-${itemId}`);
+            const incompleteElement = document.getElementById(`check-incomplete-${itemId}`);
+            const rateElement = document.getElementById(`check-rate-${itemId}`);
+            
+            if (completeElement) completeElement.textContent = completedCount;
+            if (incompleteElement) incompleteElement.textContent = incompleteCount;
+            if (rateElement) rateElement.textContent = completionRate + '%';
+            
+            // 檢查是否全班完成
+            if (completedCount === totalStudents && totalStudents > 0) {
+                showClassCompleteAnimation();
+            }
+        }
+
+        // 顯示全班完成動畫
+        function showClassCompleteAnimation() {
+            // 創建覆蓋層
+            const overlay = document.createElement('div');
+            overlay.className = 'class-complete-overlay';
+            
+            // 創建主要慶祝內容
+            const celebrationContent = document.createElement('div');
+            celebrationContent.className = 'text-center text-white';
+            celebrationContent.innerHTML = `
+                <div class="text-8xl mb-4">🎉👏</div>
+                <div class="text-4xl font-bold mb-2">全班完成！</div>
+                <div class="text-2xl">太棒了！大家都完成作業了！</div>
+            `;
+            
+            // 創建煙火容器
+            const fireworksContainer = document.createElement('div');
+            fireworksContainer.className = 'fireworks-container';
+            
+            // 創建多個煙火效果
+            const fireworkEmojis = ['🎆', '✨', '🌟', '💫', '🎊'];
+            for (let i = 0; i < 15; i++) {
+                const firework = document.createElement('div');
+                firework.className = 'firework';
+                firework.textContent = fireworkEmojis[Math.floor(Math.random() * fireworkEmojis.length)];
+                firework.style.left = Math.random() * 100 + '%';
+                firework.style.top = Math.random() * 100 + '%';
+                firework.style.animationDelay = Math.random() * 2 + 's';
+                firework.style.animationDuration = (2 + Math.random() * 2) + 's';
+                fireworksContainer.appendChild(firework);
+            }
+            
+            overlay.appendChild(celebrationContent);
+            overlay.appendChild(fireworksContainer);
+            document.body.appendChild(overlay);
+            
+            // 點擊關閉
+            overlay.addEventListener('click', () => {
+                document.body.removeChild(overlay);
+            });
+            
+            // 5秒後自動關閉
+            setTimeout(() => {
+                if (document.body.contains(overlay)) {
+                    document.body.removeChild(overlay);
+                }
+            }, 5000);
+        }
+
+        // 刪除檢核項目
+        function deleteCheckItem(itemId) {
+            if (confirm('確定要刪除這個檢核項目嗎？')) {
+                checkItems = checkItems.filter(item => item.id !== itemId);
+                const table = document.getElementById(`check-table-${itemId}`);
+                if (table) table.remove();
+                updateCheckItemsList();
+                updateCheckDisplay();
+            }
+        }
+
+        // 重置檢核項目
+        function resetCheckItem(itemId) {
+            if (confirm('確定要重置這個項目的所有學生狀態嗎？')) {
+                const checkItem = checkItems.find(item => item.id === itemId);
+                if (!checkItem) return;
+                
+                studentNumbers.forEach(num => {
+                    checkItem.studentStatus[num] = false;
+                    updateCheckStudentDisplay(itemId, num);
+                });
+                updateCheckStatistics(itemId);
+                updateCheckItemsList();
+            }
+        }
+
+        // 更新檢核區顯示
+        function updateCheckDisplay() {
+            const noCheckMessage = document.getElementById('no-check-message');
+            const hasCheckItems = checkItems.length > 0;
+            
+            noCheckMessage.style.display = hasCheckItems ? 'none' : 'block';
+        }
+
+        // 按Enter鍵功能
+        document.getElementById('correction-subject-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                document.getElementById('correction-input').focus();
+            }
+        });
+
+        document.getElementById('correction-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                addCorrectionNumbers();
+            }
+        });
+
+        document.getElementById('check-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                addCheckItem();
+            }
+        });
+
+        // 初始化顯示
+        updateCorrectionDisplay();
+        updateCheckDisplay();
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'98f703b3361b6a9e',t:'MTc2MDYxMjAyNy4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
